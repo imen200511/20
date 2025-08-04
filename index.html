@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🎂 Joyeux Anniversaire 🎂</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "Comic Sans MS", cursive, sans-serif;
+    text-align: center;
+    background: linear-gradient(180deg, #ffe6f2, #fff0f5, #ffe6ff);
+    background-size: cover;
+    padding: 20px;
+  }
+  h1 {
+    color: #ff4d88;
+    margin-top: 20px;
+    text-shadow: 2px 2px #fff;
+  }
+  .cake-container {
+    position: relative;
+    display: inline-block;
+    margin-top: 30px;
+  }
+  .cake-img {
+    width: 250px;
+    border-radius: 15px;
+  }
+  .flame {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 25px;
+    height: 35px;
+    background: radial-gradient(circle at 50% 50%, yellow, orange);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    animation: flicker 0.3s infinite alternate;
+  }
+  @keyframes flicker {
+    0% { transform: translateX(-50%) scale(1); opacity: 1; }
+    100% { transform: translateX(-48%) scale(1.1); opacity: 0.85; }
+  }
+  .fade-out {
+    animation: fadeOut 1s forwards;
+  }
+  @keyframes fadeOut {
+    to { opacity: 0; transform: translateX(-50%) scale(0.5); }
+  }
+  .message {
+    font-size: 1.3em;
+    color: #cc0066;
+    margin-top: 20px;
+  }
+  button {
+    margin-top: 20px;
+    background: #ff4d88;
+    border: none;
+    padding: 10px 25px;
+    color: white;
+    font-size: 1.1em;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  button:hover {
+    background: #ff1a66;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎉 Joyeux Anniversaire 🎉</h1>
+
+<div class="cake-container">
+  <img src="https://i.imgur.com/59ZcPqP.png" alt="Gâteau" class="cake-img">
+  <div class="flame" id="flame"></div>
+</div>
+
+<p class="message" id="message">Clique sur "Démarrer" et souffle fort vers ton micro 💨</p>
+<button id="startBtn">🎵 Démarrer</button>
+
+<audio id="happyBirthdayAudio" preload="auto">
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+  const flame = document.getElementById('flame');
+  const message = document.getElementById('message');
+  const startBtn = document.getElementById('startBtn');
+  const audio = document.getElementById('happyBirthdayAudio');
+
+  let audioContext, analyser, microphone, dataArray;
+  let isBlown = false;
+
+  startBtn.onclick = async () => {
+    startBtn.disabled = true;
+    message.textContent = "🎶 Musique en cours... souffle vers ton micro pour éteindre la bougie 💨";
+
+    audio.play().catch(() => {});
+
+    try {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      microphone = audioContext.createMediaStreamSource(stream);
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      const bufferLength = analyser.frequencyBinCount;
+      dataArray = new Uint8Array(bufferLength);
+
+      microphone.connect(analyser);
+
+      detectBlow();
+    } catch (e) {
+      message.textContent = "Erreur : micro non détecté.";
+    }
+  };
+
+  function detectBlow() {
+    analyser.getByteFrequencyData(dataArray);
+    let max = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+      if (dataArray[i] > max) max = dataArray[i];
+    }
+
+    // seuil pour détecter un souffle (peut être ajusté)
+    if (max > 55 && !isBlown) {
+      isBlown = true;
+      flame.classList.add('fade-out');
+      setTimeout(() => flame.remove(), 1000);
+      message.textContent = "💖 Bougie soufflée ! Joyeux anniversaire 💖";
+    }
+
+    if (!isBlown) {
+      requestAnimationFrame(detectBlow);
+    }
+  }
+</script>
+
+</body>
+</html>
+
